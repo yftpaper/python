@@ -7,3 +7,11 @@ pythonping==1.1.4
 pywinrm==0.5.0
 Requests==2.32.3
 wakeonlan==3.1.0
+
+opencv-python~=4.10.0.84
+torch~=2.8.0
+pillow~=11.3.0
+transformers~=4.55.4
+paho-mqtt~=2.1.0
+flask~=3.1.2
+flask-cors
