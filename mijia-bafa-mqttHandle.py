@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import paho.mqtt.client as mqtt
 import paramiko
+import requests
 from pythonping import ping
 
 # 配置信息（可通过命令行参数或直接修改）
@@ -21,7 +22,8 @@ CONFIG = {
     "win_password": "MicrosoftDmm@710.?",
     "asus_ip": "192.168.4.7",
     "asus_account": "root",
-    "asus_password": "Paper233"
+    "asus_password": "Paper233",
+    "pushdeer_url": "https://api2.pushdeer.com/message/push?pushkey=PDU36608TEciLnFcq7KdPMwZlZXRq6pXgP6WI6o8d&text="
 }
 
 is_running = False
@@ -166,9 +168,10 @@ def handle_message(topic: str, payload: str):
     is_running = True
     try:
         if topic == "win006" and payload == "on":
-            retry_task(condition=condition_win_ping, call=call_win_wake)
+            retry_task(condition=condition_win_ping, call=call_win_wake, push_url=f'{CONFIG["pushdeer_url"]}电脑开机')
         elif topic == "win006" and payload == "off":
-            retry_task(condition=condition_win_not_ping, call=call_win_shutdown)
+            retry_task(condition=condition_win_not_ping, call=call_win_shutdown,
+                       push_url=f'{CONFIG["pushdeer_url"]}电脑关机')
         elif topic == "asus006" and payload == "on" and ping_status(CONFIG["asus_ip"]):
             ssh_run_command(ip=CONFIG["asus_ip"],
                             username=CONFIG["asus_account"],
@@ -207,10 +210,12 @@ def call_win_shutdown():
 def retry_task(
         condition,  # 直接传入 condition 函数
         call,  # 直接传入 call 函数
+        push_url,  # 消息推送url
         max_attempts=3,  # 最大尝试次数
         wait_time=30,  # 每次等待时间（秒）
 ):
     if condition():
+        requests.post(f'{push_url}无需执行，当前机器已经是这个状态了~')
         logging.info("check pass，procedure not run")
         return
 
@@ -221,8 +226,10 @@ def retry_task(
         call()
         time.sleep(wait_time)
         if condition():
+            requests.post(f'{push_url}执行成功，执行次数{attempt}')
             logging.info(f"check pass，procedure run {attempt} time")
             return
+    requests.post(f'{push_url}执行失败，执行次数{attempt}')
     logging.info(f"try {attempt} time，procedure is fail")
 
 
