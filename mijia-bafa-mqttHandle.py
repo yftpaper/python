@@ -12,7 +12,7 @@ from pythonping import ping
 # 配置信息（可通过命令行参数或直接修改）
 CONFIG = {
     "api_key": "96ad7501a4644faebdfd7d49b32e7691",
-    "topics": ["asus006", "win006"],
+    "topics": ["asus006", "win006", "util006"],
     "broker": "bemfa.com",
     "port": 9501,  # 非加密端口
     "qos": 1,  # 服务质量等级
@@ -182,6 +182,8 @@ def handle_message(topic: str, payload: str):
                             username=CONFIG["asus_account"],
                             password=CONFIG["asus_password"],
                             command="sudo shutdown -h now")
+        elif topic == "util006" and payload == "on" and ping_status(CONFIG["asus_ip"]):
+            requests.post('http://192.168.4.7:8080/life/daily/1')
         else:
             logging.info(f"not expect data: {topic},{payload}")
     finally:
